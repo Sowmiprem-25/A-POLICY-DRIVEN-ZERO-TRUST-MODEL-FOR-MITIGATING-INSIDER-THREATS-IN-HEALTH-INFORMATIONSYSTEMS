@@ -1,0 +1,77 @@
+{% extends 'base.html' %}
+
+{% block title %}Patients - SecureHealth{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
+        <span>Patient Records</span>
+        <div>
+            {% if user.role == 'ADMIN' %}
+            <a href="{% url 'patient_create' %}" class="btn" style="padding: 8px 16px;">+ Add New</a>
+            {% endif %}
+            <button class="btn" onclick="window.print()">Print List</button>
+        </div>
+    </div>
+
+    <div style="margin-bottom: 1.5rem; background: var(--light); padding: 1rem; border-radius: 8px;">
+        <form method="get" action="" style="display: flex; gap: 10px;">
+            <input type="text" name="q" class="form-control"
+                placeholder="Search by name, phone, department, or diagnosis..." value="{{ query }}">
+            <button type="submit" class="btn">Search</button>
+            {% if query %}
+            <a href="{% url 'patient_list' %}" class="btn" style="background-color: #6c757d;">Clear</a>
+            {% endif %}
+        </form>
+    </div>
+
+    <div style="overflow-x: auto;">
+        <table style="width: 100%; border-collapse: collapse; margin-top: 1rem;">
+            <thead>
+                <tr style="background-color: var(--light); text-align: left;">
+                    <th style="padding: 12px; border-bottom: 2px solid #ddd;">Name</th>
+                    <th style="padding: 12px; border-bottom: 2px solid #ddd;">Age</th>
+                    <th style="padding: 12px; border-bottom: 2px solid #ddd;">Gender</th>
+                    <th style="padding: 12px; border-bottom: 2px solid #ddd;">Department</th>
+                    <th style="padding: 12px; border-bottom: 2px solid #ddd;">Diagnosis</th>
+                    <th style="padding: 12px; border-bottom: 2px solid #ddd;">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for patient in patients %}
+                <tr style="border-bottom: 1px solid #eee;">
+                    <td style="padding: 12px;">{{ patient.name }}</td>
+                    <td style="padding: 12px;">{{ patient.age }}</td>
+                    <td style="padding: 12px;">{{ patient.gender }}</td>
+                    <td style="padding: 12px;">
+                        <span
+                            style="background-color: #E3F2FD; color: #1565C0; padding: 4px 8px; border-radius: 4px; font-size: 0.85rem;">
+                            {{ patient.department }}
+                        </span>
+                    </td>
+                    <td style="padding: 12px;">{{ patient.diagnosis }}</td>
+                    <td style="padding: 12px; white-space: nowrap;">
+                        {% if user.role == 'ADMIN' %}
+                        <a href="{% url 'patient_update' patient.id %}" class="btn"
+                            style="padding: 6px 12px; font-size: 0.85rem; background-color: var(--secondary);">Edit</a>
+                        <a href="{% url 'patient_delete' patient.id %}" class="btn"
+                            style="padding: 6px 12px; font-size: 0.85rem; background-color: var(--danger);">Del</a>
+                        {% else %}
+                        <button class="btn" style="padding: 6px 12px; font-size: 0.85rem;">View</button>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="6" style="text-align: center; padding: 2rem;">No patients found.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div style="margin-top: 1rem;">
+    <a href="{% url 'dashboard' %}" style="color: var(--primary); text-decoration: none;">&larr; Back to Dashboard</a>
+</div>
+{% endblock %}

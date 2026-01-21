@@ -1,0 +1,90 @@
+{% extends 'base.html' %}
+
+{% block title %}Laboratory - SecureHealth{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
+        <span>Laboratory Orders & Results</span>
+        <div>
+            {% if user.role == 'ADMIN' %}
+            <a href="{% url 'lab_create' %}" class="btn" style="padding: 8px 16px;">Order Test</a>
+            {% endif %}
+            <button class="btn" onclick="window.print()">Print Report</button>
+        </div>
+    </div>
+
+    <div style="margin-bottom: 1.5rem; background: var(--light); padding: 1rem; border-radius: 8px;">
+        <form method="get" action="" style="display: flex; gap: 10px;">
+            <input type="text" name="q" class="form-control" placeholder="Search by test name or patient name..."
+                value="{{ query }}">
+            <button type="submit" class="btn">Search</button>
+            {% if query %}
+            <a href="{% url 'lab_dashboard' %}" class="btn" style="background-color: #6c757d;">Clear</a>
+            {% endif %}
+        </form>
+    </div>
+
+    <div style="overflow-x: auto;">
+        <table style="width: 100%; border-collapse: collapse; margin-top: 1rem;">
+            <thead>
+                <tr style="background-color: var(--light); text-align: left;">
+                    <th style="padding: 12px; border-bottom: 2px solid #ddd;">Date</th>
+                    <th style="padding: 12px; border-bottom: 2px solid #ddd;">Patient Name</th>
+                    <th style="padding: 12px; border-bottom: 2px solid #ddd;">Test Name</th>
+                    <th style="padding: 12px; border-bottom: 2px solid #ddd;">Status</th>
+                    <th style="padding: 12px; border-bottom: 2px solid #ddd;">Result</th>
+                    <th style="padding: 12px; border-bottom: 2px solid #ddd;">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for test in tests %}
+                <tr style="border-bottom: 1px solid #eee;">
+                    <td style="padding: 12px;">{{ test.created_at|date:"M d, Y" }}</td>
+                    <td style="padding: 12px;">
+                        <strong>{{ test.patient.name }}</strong>
+                        <br>
+                        <small style="color: #666;">{{ test.patient.department }}</small>
+                    </td>
+                    <td style="padding: 12px;">{{ test.test_name }}</td>
+                    <td style="padding: 12px;">
+                        {% if test.status == 'COMPLETED' %}
+                        <span
+                            style="background-color: #ECFDF5; color: #065F46; padding: 4px 8px; border-radius: 4px; font-size: 0.85rem; font-weight: 600;">Completed</span>
+                        {% elif test.status == 'PENDING' %}
+                        <span
+                            style="background-color: #FFFBEB; color: #92400E; padding: 4px 8px; border-radius: 4px; font-size: 0.85rem; font-weight: 600;">Pending</span>
+                        {% else %}
+                        <span
+                            style="background-color: #FEF2F2; color: #991B1B; padding: 4px 8px; border-radius: 4px; font-size: 0.85rem; font-weight: 600;">Cancelled</span>
+                        {% endif %}
+                    </td>
+                    <td
+                        style="padding: 12px; max-width: 200px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                        {{ test.result_data|default:"-" }}
+                    </td>
+                    <td style="padding: 12px; white-space: nowrap;">
+                        {% if user.role == 'ADMIN' %}
+                        <a href="{% url 'lab_update' test.id %}" class="btn"
+                            style="padding: 6px 12px; font-size: 0.85rem; background-color: var(--secondary);">Edit</a>
+                        <a href="{% url 'lab_delete' test.id %}" class="btn"
+                            style="padding: 6px 12px; font-size: 0.85rem; background-color: var(--danger);">Del</a>
+                        {% else %}
+                        <button class="btn" style="padding: 6px 12px; font-size: 0.85rem;">Details</button>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="6" style="text-align: center; padding: 2rem;">No lab records found.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div style="margin-top: 1rem;">
+    <a href="{% url 'dashboard' %}" style="color: var(--primary); text-decoration: none;">&larr; Back to Dashboard</a>
+</div>
+{% endblock %}

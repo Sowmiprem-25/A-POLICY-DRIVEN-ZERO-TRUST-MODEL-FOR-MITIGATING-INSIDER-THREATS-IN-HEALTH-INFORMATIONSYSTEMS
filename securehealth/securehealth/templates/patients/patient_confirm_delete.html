@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+
+{% block title %}Delete Patient - SecureHealth{% endblock %}
+
+{% block content %}
+<div style="max-width: 500px; margin: 0 auto; text-align: center;">
+    <div class="card">
+        <div class="card-header" style="color: var(--danger);">
+            Confirm Deletion
+        </div>
+
+        <p style="margin-bottom: 2rem;">
+            Are you sure you want to delete patient record for <strong>{{ patient.name }}</strong>?
+            <br>
+            <span style="color: #666; font-size: 0.9rem;">This action cannot be undone.</span>
+        </p>
+
+        <form method="post">
+            {% csrf_token %}
+            <div style="display: flex; gap: 10px; justify-content: center;">
+                <button type="submit" class="btn" style="background-color: var(--danger);">Yes, Delete</button>
+                <a href="{% url 'patient_list' %}" class="btn" style="background-color: #6c757d;">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

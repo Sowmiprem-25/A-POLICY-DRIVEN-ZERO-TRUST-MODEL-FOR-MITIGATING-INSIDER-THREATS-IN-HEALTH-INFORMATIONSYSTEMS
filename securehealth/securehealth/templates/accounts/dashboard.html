@@ -1,0 +1,71 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard - SecureHealth{% endblock %}
+
+{% block content %}
+<div class="card" style="margin-bottom: 2rem;">
+    <div class="card-header">
+        Access Control Dashboard
+    </div>
+    <div style="display: flex; gap: 2rem; flex-wrap: wrap;">
+
+        <!-- Patients Tile -->
+        {% if user.role == 'ADMIN' or user.role == 'DOCTOR' or user.role == 'NURSE' %}
+        <a href="{% url 'patient_list' %}" class="tile" style="text-decoration: none; color: inherit;">
+            <div class="card" style="width: 200px; text-align: center; border: 1px solid #eee;">
+                <div style="font-size: 3rem; margin-bottom: 1rem;">👥</div>
+                <h3>Patients</h3>
+                <p>View & Search Records</p>
+            </div>
+        </a>
+        {% endif %}
+
+        <!-- Lab Tile -->
+        {% if user.role == 'ADMIN' or user.role == 'DOCTOR' or user.role == 'NURSE' %}
+        <a href="{% url 'lab_dashboard' %}" class="tile" style="text-decoration: none; color: inherit;">
+            <div class="card" style="width: 200px; text-align: center; border: 1px solid #eee;">
+                <div style="font-size: 3rem; margin-bottom: 1rem;">🔬</div>
+                <h3>Laboratory</h3>
+                <p>Lab Results & Orders</p>
+            </div>
+        </a>
+        {% endif %}
+
+        <!-- Billing Tile (Restricted) -->
+        <a href="{% url 'invoice_list' %}" class="tile" style="text-decoration: none; color: inherit;">
+            <div class="card"
+                style="width: 200px; text-align: center; border: 1px solid #eee; {% if user.role != 'ADMIN' %}opacity: 0.6;{% endif %}">
+                <div style="font-size: 3rem; margin-bottom: 1rem;">💳</div>
+                <h3>Billing</h3>
+                {% if user.role != 'ADMIN' %}
+                <p style="color: var(--danger); font-size: 0.8rem;">(Restricted)</p>
+                {% else %}
+                <p>Manage Invoices</p>
+                {% endif %}
+            </div>
+        </a>
+
+        <!-- Audit Logs (Admin Only) -->
+        {% if user.role == 'ADMIN' %}
+        <a href="{% url 'audit_dashboard' %}" class="tile" style="text-decoration: none; color: inherit;">
+            <div class="card" style="width: 200px; text-align: center; border: 1px solid #eee;">
+                <div style="font-size: 3rem; margin-bottom: 1rem;">📋</div>
+                <h3>Audit Logs</h3>
+                <p>System Activity</p>
+            </div>
+        </a>
+        {% endif %}
+
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        Session Information
+    </div>
+    <p><strong>Authenticated User:</strong> {{ user.username }}</p>
+    <p><strong>Role:</strong> {{ role }}</p>
+    <p><strong>Department:</strong> {{ department|default:"N/A" }}</p>
+    <p><strong>MFA Status:</strong> <span style="color: var(--success); font-weight: bold;">VERIFIED</span></p>
+</div>
+{% endblock %}
