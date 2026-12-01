@@ -3,21 +3,35 @@
 {% block title %}Access Denied - SecureHealth{% endblock %}
 
 {% block content %}
-<div style="max-width: 600px; margin: 4rem auto;">
-    <div class="card" style="border-left: 5px solid var(--danger);">
-        <h1 style="color: var(--danger);">🚫 Access Denied</h1>
-        <p>You do not have permission to access this resource.</p>
-
-        <div class="alert alert-error" style="margin-top: 1rem;">
-            <strong>Reason:</strong> {{ reason }}
+<div style="max-width: 580px; margin: 3.5rem auto;">
+    <div class="card" style="border-left: 5px solid var(--danger); text-align: center;">
+        <div style="display: inline-flex; align-items: center; justify-content: center; width: 70px; height: 70px; border-radius: 20px; background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.3); margin-bottom: 1rem;">
+            <svg width="38" height="38" viewBox="0 0 24 24" fill="none">
+                <path d="M12 2L4 5.5V11c0 5.2 3.4 9.9 8 11 4.6-1.1 8-5.8 8-11V5.5L12 2z" stroke="#EF4444" stroke-width="2"/>
+                <path d="M9.5 9.5l5 5M14.5 9.5l-5 5" stroke="#EF4444" stroke-width="2.2" stroke-linecap="round"/>
+            </svg>
         </div>
 
-        <p style="color: #666; font-size: 0.9rem; margin-top: 1rem;">
-            This security event has been logged.<br>
-            Reference: Zero Trust Policy Implementation
+        <h1 style="margin: 0 0 0.5rem 0; color: var(--danger); font-size: 1.65rem;">Access Denied</h1>
+        <p style="margin: 0; color: var(--text-muted);">
+            Zero Trust Policy Engine blocked this request.
         </p>
 
-        <a href="{% url 'dashboard' %}" class="btn" style="margin-top: 1rem;">Back to Dashboard</a>
+        <div class="alert alert-error" style="margin-top: 1.25rem; text-align: left;">
+            <strong>Policy Reason:</strong> {{ reason }}
+            {% if risk %}
+            <div style="margin-top: 6px; font-size: 0.84rem;">
+                Risk Breakdown: Score <strong>{{ risk.risk_score }}/100 ({{ risk.risk_level }})</strong>
+                &bull; U={{ risk.u_score }}, D={{ risk.d_score }}, C={{ risk.c_score }}, B={{ risk.b_score }}
+            </div>
+            {% endif %}
+        </div>
+
+        <p style="color: var(--text-muted); font-size: 0.88rem; margin-top: 1rem;">
+            This unauthorized attempt has been recorded in the security audit log.
+        </p>
+
+        <a href="{% url 'dashboard' %}" class="btn" style="margin-top: 0.75rem;">&larr; Return to Dashboard</a>
     </div>
 </div>
 {% endblock %}

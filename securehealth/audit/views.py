@@ -1,4 +1,4 @@
-from django.shortcuts import render
+from django.shortcuts import render, redirect
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db.models import Q
@@ -6,6 +6,9 @@ from .models import AuditLog
 
 @login_required
 def audit_dashboard(request):
+    if not request.session.get('is_mfa_verified', False):
+        return redirect('otp_verify')
+
     # Strict Admin check
     if request.user.role != 'ADMIN':
         return render(request, '403.html', {'reason': 'Only Admin can view Audit Logs'}, status=403)

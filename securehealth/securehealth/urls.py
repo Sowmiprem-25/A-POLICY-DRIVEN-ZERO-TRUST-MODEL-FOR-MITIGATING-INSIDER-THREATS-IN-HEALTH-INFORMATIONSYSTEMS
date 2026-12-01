@@ -22,7 +22,9 @@ urlpatterns = [
     path('', include('accounts.urls')),
     path('patients/', include('patients.urls')),
     path('lab/', include('lab.urls')),
+    path('imaging/', include('imaging.urls')),
     path('billing/', include('billing.urls')),
     path('audit/', include('audit.urls')),
+    path('security/', include('access_control.urls')),
 ]
 

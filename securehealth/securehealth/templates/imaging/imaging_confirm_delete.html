@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+
+{% block title %}Delete Imaging Study - SecureHealth{% endblock %}
+
+{% block content %}
+<div style="max-width: 500px; margin: 2rem auto; text-align: center;">
+    <div style="text-align: left;"><a href="{% url 'dashboard' %}" class="back-link">&larr; Back to Dashboard</a></div>
+    <div class="card" style="border-top: 4px solid var(--danger);">
+        <h2 style="margin: 0 0 0.75rem 0; color: var(--danger);">Confirm Deletion</h2>
+        <p style="margin-bottom: 1.75rem;">
+            Are you sure you want to delete <strong>{{ study.get_modality_display }} ({{ study.body_part }})</strong> for <strong>{{ study.patient.name }}</strong>?
+        </p>
+        <form method="post">
+            {% csrf_token %}
+            <div style="display: flex; gap: 10px; justify-content: center;">
+                <button type="submit" class="btn btn-danger">Yes, Delete</button>
+                <a href="{% url 'imaging_list' %}" class="btn btn-muted">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

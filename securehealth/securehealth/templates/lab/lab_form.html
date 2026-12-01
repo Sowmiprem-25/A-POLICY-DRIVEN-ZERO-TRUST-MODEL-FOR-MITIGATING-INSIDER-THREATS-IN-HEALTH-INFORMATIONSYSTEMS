@@ -3,10 +3,21 @@
 {% block title %}{{ title }} - SecureHealth{% endblock %}
 
 {% block content %}
-<div style="max-width: 600px; margin: 0 auto;">
+<div style="max-width: 620px; margin: 0 auto;">
+    <a href="{% url 'dashboard' %}" class="back-link">&larr; Back to Dashboard</a>
     <div class="card">
         <div class="card-header">
-            {{ title }}
+            <div class="header-title-group">
+                <span class="header-icon-box">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2">
+                        <path d="M9 3h6M10 3v5.4L5.4 16.5A2 2 0 0 0 7.1 19.5h9.8a2 2 0 0 0 1.7-3L14 8.4V3"/>
+                    </svg>
+                </span>
+                <div>
+                    <div>{{ title }}</div>
+                    <div class="header-subtitle">Diagnostic order &amp; laboratory data</div>
+                </div>
+            </div>
         </div>
 
         <form method="post">
@@ -14,7 +25,7 @@
 
             {% for field in form %}
             <div class="form-group">
-                <label style="font-weight: 500; display: block; margin-bottom: 5px;">{{ field.label }}</label>
+                <label>{{ field.label }}</label>
                 {{ field }}
                 {% if field.errors %}
                 <div style="color: var(--danger); font-size: 0.85rem; margin-top: 5px;">
@@ -24,9 +35,9 @@
             </div>
             {% endfor %}
 
-            <div style="margin-top: 2rem; display: flex; gap: 10px;">
+            <div style="margin-top: 1.75rem; display: flex; gap: 10px;">
                 <button type="submit" class="btn">{{ title }}</button>
-                <a href="{% url 'lab_dashboard' %}" class="btn" style="background-color: #6c757d;">Cancel</a>
+                <a href="{% url 'lab_dashboard' %}" class="btn btn-muted">Cancel</a>
             </div>
         </form>
     </div>

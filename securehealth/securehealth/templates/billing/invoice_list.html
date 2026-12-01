@@ -3,94 +3,121 @@
 {% block title %}Billing & Invoices - SecureHealth{% endblock %}
 
 {% block content %}
+<a href="{% url 'dashboard' %}" class="back-link">&larr; Back to Dashboard</a>
+
 <div class="card">
-    <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
-        <span>Billing Management</span>
-        <div>
-            {% if user.role == 'ADMIN' %}
-            <a href="{% url 'invoice_create' %}" class="btn" style="padding: 8px 16px;">Create Invoice</a>
+    <div class="card-header">
+        <div class="header-title-group">
+            <span class="header-icon-box">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                    <rect x="2" y="5" width="20" height="14" rx="3" fill="#6366F1" fill-opacity="0.18" stroke="#4F46E5" stroke-width="1.8"/>
+                    <path d="M2 10h20" stroke="#4F46E5" stroke-width="1.8"/>
+                    <path d="M6 15h5" stroke="#10B981" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+            </span>
+            <div>
+                <div>Billing Management</div>
+                <div class="header-subtitle">Financial records &amp; patient invoices</div>
+            </div>
+        </div>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            {% if user.role == 'BILLING' %}
+            <a href="{% url 'invoice_create' %}" class="btn">+ Create Invoice</a>
             {% endif %}
-            <button class="btn" onclick="window.print()">Print Statement</button>
+            <button class="btn btn-primary" onclick="window.print()">Print Statement</button>
         </div>
     </div>
 
-    <div style="display: flex; gap: 20px; margin-bottom: 2rem;">
-        <div style="flex: 1; padding: 1.5rem; background: #ECFDF5; border: 1px solid #A7F3D0; border-radius: 8px;">
-            <h4 style="margin: 0 0 10px 0; color: #065F46;">Total Outstanding</h4>
-            <div style="font-size: 2rem; font-weight: bold; color: #047857;">₹{{ total_due }}</div>
+    <div class="kpi-grid">
+        <div class="kpi-card">
+            <div>
+                <div class="kpi-label">Total Outstanding</div>
+                <div class="kpi-value" style="color: var(--success);">₹{{ total_due }}</div>
+            </div>
+            <div class="header-icon-box" style="width: 48px; height: 48px;">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--success)" stroke-width="2">
+                    <circle cx="12" cy="12" r="9"/>
+                    <path d="M12 7v10M9 9.5h4.5a2 2 0 0 1 0 4H9"/>
+                </svg>
+            </div>
         </div>
-        <div style="flex: 1; padding: 1.5rem; background: #FFFBEB; border: 1px solid #FDE68A; border-radius: 8px;">
-            <h4 style="margin: 0 0 10px 0; color: #92400E;">Total Overdue</h4>
-            <div style="font-size: 2rem; font-weight: bold; color: #B45309;">₹{{ total_overdue }}</div>
+
+        <div class="kpi-card">
+            <div>
+                <div class="kpi-label">Total Overdue</div>
+                <div class="kpi-value" style="color: var(--warning);">₹{{ total_overdue }}</div>
+            </div>
+            <div class="header-icon-box" style="width: 48px; height: 48px;">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--warning)" stroke-width="2">
+                    <circle cx="12" cy="12" r="9"/>
+                    <polyline points="12 7 12 12 15 14"/>
+                </svg>
+            </div>
         </div>
     </div>
 
-    <div style="margin-bottom: 1.5rem; background: var(--light); padding: 1rem; border-radius: 8px;">
-        <form method="get" action="" style="display: flex; gap: 10px;">
-            <input type="text" name="q" class="form-control" placeholder="Search by invoice # or patient name..."
+    <div class="search-panel">
+        <form method="get" action="" class="search-form">
+            <input type="text" name="q" class="form-control" placeholder="Search by patient name or description..."
                 value="{{ query }}">
             <button type="submit" class="btn">Search</button>
             {% if query %}
-            <a href="{% url 'invoice_list' %}" class="btn" style="background-color: #6c757d;">Clear</a>
+            <a href="{% url 'invoice_list' %}" class="btn btn-muted">Clear</a>
             {% endif %}
         </form>
     </div>
 
-    <div style="overflow-x: auto;">
-        <table style="width: 100%; border-collapse: collapse; margin-top: 1rem;">
+    <div class="table-wrap">
+        <table class="data-table">
             <thead>
-                <tr style="background-color: var(--light); text-align: left;">
-                    <th style="padding: 12px; border-bottom: 2px solid #ddd;">Invoice #</th>
-                    <th style="padding: 12px; border-bottom: 2px solid #ddd;">Date</th>
-                    <th style="padding: 12px; border-bottom: 2px solid #ddd;">Patient</th>
-                    <th style="padding: 12px; border-bottom: 2px solid #ddd;">Description</th>
-                    <th style="padding: 12px; border-bottom: 2px solid #ddd;">Amount</th>
-                    <th style="padding: 12px; border-bottom: 2px solid #ddd;">Status</th>
-                    <th style="padding: 12px; border-bottom: 2px solid #ddd;">Due Date</th>
-                    <th style="padding: 12px; border-bottom: 2px solid #ddd;">Actions</th>
+                <tr>
+                    <th>Invoice #</th>
+                    <th>Date</th>
+                    <th>Patient</th>
+                    <th>Description</th>
+                    <th>Amount</th>
+                    <th>Status</th>
+                    <th>Due Date</th>
+                    <th>Actions</th>
                 </tr>
             </thead>
             <tbody>
                 {% for invoice in invoices %}
-                <tr style="border-bottom: 1px solid #eee;">
-                    <td style="padding: 12px;">#00{{ invoice.id }}</td>
-                    <td style="padding: 12px;">{{ invoice.issue_date|date:"M d, Y" }}</td>
-                    <td style="padding: 12px; font-weight: 500;">{{ invoice.patient.name }}</td>
-                    <td style="padding: 12px;">{{ invoice.description }}</td>
-                    <td style="padding: 12px;">₹{{ invoice.amount }}</td>
-                    <td style="padding: 12px;">
+                <tr>
+                    <td><strong>#00{{ invoice.id }}</strong></td>
+                    <td>{{ invoice.issue_date|date:"M d, Y" }}</td>
+                    <td>
+                        <div style="font-weight: 600;">{{ invoice.patient.name }}</div>
+                        <div style="font-size: 0.78rem; color: var(--text-muted);">{{ invoice.patient.department }} &bull; {{ invoice.patient.phone_number }}</div>
+                    </td>
+                    <td>{{ invoice.description }}</td>
+                    <td><strong>₹{{ invoice.amount }}</strong></td>
+                    <td>
                         {% if invoice.status == 'PAID' %}
-                        <span
-                            style="background-color: #ECFDF5; color: #065F46; padding: 4px 8px; border-radius: 4px; font-size: 0.85rem; font-weight: 600;">PAID</span>
+                        <span class="badge badge-success">PAID</span>
                         {% elif invoice.status == 'UNPAID' %}
-                        <span
-                            style="background-color: #EFF6FF; color: #1E40AF; padding: 4px 8px; border-radius: 4px; font-size: 0.85rem; font-weight: 600;">UNPAID</span>
+                        <span class="badge badge-info">UNPAID</span>
                         {% else %}
-                        <span
-                            style="background-color: #FEF2F2; color: #991B1B; padding: 4px 8px; border-radius: 4px; font-size: 0.85rem; font-weight: 600;">OVERDUE</span>
+                        <span class="badge badge-danger">OVERDUE</span>
                         {% endif %}
                     </td>
-                    <td style="padding: 12px;">{{ invoice.due_date|date:"M d, Y" }}</td>
-                    <td style="padding: 12px; white-space: nowrap;">
-                        {% if user.role == 'ADMIN' %}
-                        <a href="{% url 'invoice_update' invoice.id %}" class="btn"
-                            style="padding: 6px 12px; font-size: 0.85rem; background-color: var(--secondary);">Edit</a>
-                        <a href="{% url 'invoice_delete' invoice.id %}" class="btn"
-                            style="padding: 6px 12px; font-size: 0.85rem; background-color: var(--danger);">Del</a>
+                    <td>{{ invoice.due_date|date:"M d, Y"|default:"-" }}</td>
+                    <td style="white-space: nowrap;">
+                        {% if user.role == 'BILLING' %}
+                        <a href="{% url 'invoice_update' invoice.id %}" class="btn btn-sm">Edit</a>
+                        <a href="{% url 'invoice_delete' invoice.id %}" class="btn btn-sm btn-danger">Delete</a>
+                        {% else %}
+                        <span class="badge badge-info">View Only</span>
                         {% endif %}
                     </td>
                 </tr>
                 {% empty %}
                 <tr>
-                    <td colspan="7" style="text-align: center; padding: 2rem;">No invoices found.</td>
+                    <td colspan="8" class="text-center" style="padding: 2.5rem; color: var(--text-muted);">No invoices found.</td>
                 </tr>
                 {% endfor %}
             </tbody>
         </table>
     </div>
-</div>
-
-<div style="margin-top: 1rem;">
-    <a href="{% url 'dashboard' %}" style="color: var(--primary); text-decoration: none;">&larr; Back to Dashboard</a>
 </div>
 {% endblock %}

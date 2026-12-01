@@ -1,0 +1,45 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ title }} - SecureHealth{% endblock %}
+
+{% block content %}
+<div style="max-width: 620px; margin: 0 auto;">
+    <a href="{% url 'dashboard' %}" class="back-link">&larr; Back to Dashboard</a>
+    <div class="card">
+        <div class="card-header">
+            <div class="header-title-group">
+                <span class="header-icon-box">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2">
+                        <rect x="3" y="4" width="18" height="16" rx="2.5"/>
+                        <circle cx="12" cy="12" r="4"/>
+                    </svg>
+                </span>
+                <div>
+                    <div>{{ title }}</div>
+                    <div class="header-subtitle">Medical imaging study management</div>
+                </div>
+            </div>
+        </div>
+
+        <form method="post">
+            {% csrf_token %}
+            {% for field in form %}
+            <div class="form-group">
+                <label>{{ field.label }}</label>
+                {{ field }}
+                {% if field.errors %}
+                <div style="color: var(--danger); font-size: 0.85rem; margin-top: 5px;">
+                    {{ field.errors }}
+                </div>
+                {% endif %}
+            </div>
+            {% endfor %}
+
+            <div style="margin-top: 1.75rem; display: flex; gap: 10px;">
+                <button type="submit" class="btn">{{ title }}</button>
+                <a href="{% url 'imaging_list' %}" class="btn btn-muted">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

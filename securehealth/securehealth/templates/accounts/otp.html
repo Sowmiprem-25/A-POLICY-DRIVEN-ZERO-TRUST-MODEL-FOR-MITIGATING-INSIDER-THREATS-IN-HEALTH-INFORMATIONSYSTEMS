@@ -3,15 +3,64 @@
 {% block title %}MFA Verification - SecureHealth{% endblock %}
 
 {% block content %}
-<div style="max-width: 400px; margin: 4rem auto;">
+<div style="max-width: 470px; margin: 2.5rem auto;">
+    {% if is_step_up %}
+    <a href="{% url 'dashboard' %}" class="back-link">&larr; Back to Dashboard</a>
+    {% endif %}
     <div class="card">
-        <div class="card-header text-center">
-            MFA Verification
+        <div class="text-center" style="margin-bottom: 1.25rem;">
+            <div style="display: inline-flex; align-items: center; justify-content: center; width: 62px; height: 62px; border-radius: 18px; background: var(--bg-subtle); border: 1px solid var(--border-color); margin-bottom: 0.85rem;">
+                <svg width="34" height="34" viewBox="0 0 24 24" fill="none">
+                    <rect x="6" y="2" width="12" height="20" rx="2.5" fill="#38BDF8" fill-opacity="0.16" stroke="#0284C7" stroke-width="1.8"/>
+                    <path d="M10 18h4" stroke="#0284C7" stroke-width="1.8" stroke-linecap="round"/>
+                    <path d="M9.5 11.5l1.7 1.7 3.5-3.7" stroke="#10B981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+            </div>
+            <h2 style="margin: 0; font-size: 1.35rem; color: var(--primary);">
+                {% if is_step_up %}Step-Up Authorization Required{% else %}MFA Verification{% endif %}
+            </h2>
+            <p style="margin: 6px 0 0 0; font-size: 0.86rem; color: var(--text-muted);">
+                {% if is_step_up %}
+                Adaptive Risk Assessment &bull; Additional Verification
+                {% else %}
+                Zero Trust Identity Check &bull; Step 2 of 2
+                {% endif %}
+            </p>
         </div>
 
-        <p class="text-center mb-3">
-            Please enter the 6-digit code from your authenticator app.
+        {% if is_step_up and step_up_reason %}
+        <div class="alert alert-error" style="font-size: 0.86rem;">
+            <strong>Medium Risk Detected:</strong> {{ step_up_reason }}
+        </div>
+        {% endif %}
+
+        {% if show_setup %}
+        <div style="background: var(--bg-subtle); border: 1px solid var(--border-color); border-radius: 12px; padding: 1.15rem; margin-bottom: 1.5rem; text-align: center;">
+            <p style="margin-top: 0; font-weight: 700; color: var(--primary);">
+                Connect Google Authenticator
+            </p>
+            {% if qr_svg %}
+            <p style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 0.75rem;">
+                Scan this QR code in <strong>Google Authenticator</strong>, then enter the 6-digit code below.
+            </p>
+            <div style="display: inline-block; background: white; padding: 10px; border-radius: 10px; border: 1px solid #ddd;">
+                {{ qr_svg|safe }}
+            </div>
+            {% else %}
+            <p style="font-size: 0.88rem; color: var(--text-muted); margin-bottom: 0.75rem;">
+                In <strong>Google Authenticator</strong>, choose <em>Enter a setup key</em> and paste the key below.
+            </p>
+            {% endif %}
+            <div style="margin-top: 0.85rem; font-size: 0.84rem;">
+                Manual Setup Key:
+                <code style="display: inline-block; margin-top: 4px; padding: 4px 10px; background: white; color: #0F172A; border: 1px solid #cbd5e1; border-radius: 6px; letter-spacing: 1px; font-weight: 700;">{{ totp_secret }}</code>
+            </div>
+        </div>
+        {% else %}
+        <p class="text-center mb-3" style="color: var(--text-muted); font-size: 0.92rem;">
+            Enter the 6-digit code from <strong>Google Authenticator</strong> or your registered email.
         </p>
+        {% endif %}
 
         <form method="post">
             {% csrf_token %}
@@ -33,7 +82,14 @@
                 {% endif %}
             </div>
 
-            <button type="submit" class="btn btn-block">Verify Login</button>
+            <button type="submit" class="btn btn-block">Verify &amp; Enter Dashboard</button>
+
+            {% if user_email %}
+            <button type="submit" name="action" value="send_email_otp" formnovalidate
+                class="btn btn-primary btn-block mt-3">
+                Send OTP to {{ user_email }}
+            </button>
+            {% endif %}
         </form>
     </div>
 </div>

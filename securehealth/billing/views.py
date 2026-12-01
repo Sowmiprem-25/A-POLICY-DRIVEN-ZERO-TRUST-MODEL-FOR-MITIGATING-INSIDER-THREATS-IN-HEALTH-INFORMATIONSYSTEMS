@@ -4,8 +4,32 @@ from django.db.models import Q, Sum
 from .models import Invoice
 from .forms import InvoiceForm
 
+def _require_billing_access(request, edit=False):
+    if edit:
+        if request.user.role != 'BILLING':
+            return render(
+                request,
+                '403.html',
+                {'reason': "Only Billing Officer login can manage billing records"},
+                status=403,
+            )
+        return None
+    if request.user.role not in ('ADMIN', 'BILLING'):
+        return render(
+            request,
+            '403.html',
+            {'reason': f"Role {request.user.role} denied billing access"},
+            status=403,
+        )
+    return None
+
+
 @login_required
 def invoice_list(request):
+    denied = _require_billing_access(request, edit=False)
+    if denied:
+        return denied
+
     query = request.GET.get('q', '')
     if query:
         invoices = Invoice.objects.filter(
@@ -28,6 +52,10 @@ def invoice_list(request):
 
 @login_required
 def invoice_create(request):
+    denied = _require_billing_access(request, edit=True)
+    if denied:
+        return denied
+
     if request.method == 'POST':
         form = InvoiceForm(request.POST)
         if form.is_valid():
@@ -40,6 +68,10 @@ def invoice_create(request):
 
 @login_required
 def invoice_update(request, pk):
+    denied = _require_billing_access(request, edit=True)
+    if denied:
+        return denied
+
     invoice = get_object_or_404(Invoice, pk=pk)
     
     if request.method == 'POST':
@@ -54,6 +86,10 @@ def invoice_update(request, pk):
 
 @login_required
 def invoice_delete(request, pk):
+    denied = _require_billing_access(request, edit=True)
+    if denied:
+        return denied
+
     invoice = get_object_or_404(Invoice, pk=pk)
     
     if request.method == 'POST':

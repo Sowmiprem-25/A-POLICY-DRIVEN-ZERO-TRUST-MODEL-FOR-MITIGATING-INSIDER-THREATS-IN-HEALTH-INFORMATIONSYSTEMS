@@ -1,77 +1,174 @@
+import time
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from audit.models import AuditLog
 from audit.signals import get_client_ip
+from audit.ueba import UEBAEngine
 from .policies import PolicyEngine
+from .risk_engine import RiskScoringEngine, get_or_register_device
+
 
 class ABACMiddleware:
+    """
+    Zero Trust Policy Enforcement Point (PEP):
+    Enforces continuous identity + MFA + ABAC + Micro-Segmentation + Adaptive Risk Scoring.
+    """
+
+    SEGMENT_ROUTES = (
+        ('/billing/', 'BILLING', 'BILLING_SEGMENT'),
+        ('/lab/', 'LAB', 'LAB_SEGMENT'),
+        ('/patients/', 'PATIENT', 'EHR_SEGMENT'),
+        ('/imaging/', 'IMAGING', 'IMAGING_SEGMENT'),
+        ('/audit/', 'AUDIT', 'AUDIT_SEGMENT'),
+        ('/security/', 'AUDIT', 'AUDIT_SEGMENT'),
+    )
+
     def __init__(self, get_response):
         self.get_response = get_response
-        self.exempt_urls = [
-            reverse('login'), 
-            reverse('otp_verify'), 
+        self.exact_exempt_urls = {
+            reverse('login'),
+            reverse('otp_verify'),
             reverse('logout'),
-            '/admin/', # Django admin handled separately for now, or tighten it too
             '/favicon.ico',
-            '/static/'
-        ]
+        }
+        self.prefix_exempt_urls = (
+            '/admin/',
+            '/static/',
+        )
 
     def __call__(self, request):
         if self._is_exempt(request.path):
             return self.get_response(request)
 
         user = request.user
-        
+
         # 1. Authentication Check
         if not user.is_authenticated:
             return redirect('login')
 
         # 2. MFA Check
         if not request.session.get('is_mfa_verified', False):
-            # Log the attempt to bypass MFA
-            self._log_access(request, user, "ACCESS_ATTEMPT", "MFA_CHECK", "DENIED", "MFA not verified")
+            self._log_access(
+                request, user, "ACCESS_ATTEMPT", "MFA_CHECK", "IDENTITY", "DENIED",
+                "MFA not verified",
+            )
             return redirect('otp_verify')
 
-        # 3. URL-based coarse authorization (Module Level)
-        # This maps URL paths to Resource Types for the Policy Engine
+        # Skip heavy telemetry logging for background theme preference sync
+        if request.path == '/theme/':
+            return self.get_response(request)
+
+        start = time.perf_counter()
+        device = get_or_register_device(user, request, auto_trust=False)
+
         path = request.path
-        resource_type = None
-        action = 'VIEW' # Default HTTP GET
-        
-        if request.method == 'POST':
+        action = 'VIEW'
+        if '/export/' in path:
+            action = 'EXPORT'
+        elif request.method == 'POST' or any(seg in path for seg in ('/add/', '/edit/', '/delete/', '/device/')):
             action = 'EDIT'
 
-        if path.startswith('/billing/'):
-            resource_type = 'BILLING'
-        elif path.startswith('/lab/'):
-            resource_type = 'LAB'
-        elif path.startswith('/patients/'):
-            resource_type = 'PATIENT'
-            # Note: Object-level check happens in Views usually, but we can do some here if ID is in URL
-            
+        resource_type = None
+        segment_code = ''
+        for prefix, rtype, seg in self.SEGMENT_ROUTES:
+            if path.startswith(prefix):
+                resource_type = rtype
+                segment_code = seg
+                break
+
         if resource_type:
-            allowed, reason = PolicyEngine.check_access(user, action, resource_type)
+            # 3. Continuous Behavior Monitoring (UEBA)
+            UEBAEngine.monitor_request(user, request, segment_code, action)
+
+            # 4. ABAC + Micro-Segmentation Check
+            allowed, abac_reason = PolicyEngine.check_access(user, action, resource_type)
+
+            # 5. Adaptive Risk Assessment (Eq. 1: R = w1U + w2D + w3C + w4B)
+            risk = RiskScoringEngine.evaluate(
+                user=user,
+                action=action,
+                resource_type=resource_type,
+                segment_code=segment_code,
+                device=device,
+                request=request,
+            )
+            elapsed_ms = round((time.perf_counter() - start) * 1000.0, 2)
+
             if not allowed:
-                self._log_access(request, user, action, resource_type, "DENIED", reason)
-                return render(request, '403.html', {'reason': reason}, status=403)
-            else:
-                # Log successful critical access
-                self._log_access(request, user, action, resource_type, "ALLOWED", reason)
+                self._log_access(
+                    request, user, action, resource_type, segment_code, "DENIED",
+                    abac_reason, risk=risk, device=device, response_time_ms=elapsed_ms,
+                )
+                return render(request, '403.html', {'reason': abac_reason, 'risk': risk}, status=403)
+
+            if risk['decision'] == 'BLOCK':
+                reason = (
+                    f"High Risk Score ({risk['risk_score']}/100 - {risk['risk_level']}): "
+                    f"{risk['reason']}"
+                )
+                self._log_access(
+                    request, user, action, resource_type, segment_code, "BLOCKED",
+                    reason, risk=risk, device=device, response_time_ms=elapsed_ms,
+                )
+                return render(request, '403.html', {'reason': reason, 'risk': risk}, status=403)
+
+            if risk['decision'] == 'CHALLENGE':
+                step_up_valid = request.session.get('step_up_verified_until', 0) > time.time()
+                if not step_up_valid:
+                    reason = (
+                        f"Medium Risk Score ({risk['risk_score']}/100): "
+                        f"Step-Up MFA required ({risk['reason']})"
+                    )
+                    self._log_access(
+                        request, user, action, resource_type, segment_code, "CHALLENGE",
+                        reason, risk=risk, device=device, response_time_ms=elapsed_ms,
+                    )
+                    request.session['step_up_required'] = True
+                    request.session['step_up_next'] = request.get_full_path()
+                    request.session['step_up_reason'] = reason
+                    return redirect('otp_verify')
+
+            self._log_access(
+                request, user, action, resource_type, segment_code, "ALLOWED",
+                f"{abac_reason} | Risk={risk['risk_score']} ({risk['risk_level']})",
+                risk=risk, device=device, response_time_ms=elapsed_ms,
+            )
 
         return self.get_response(request)
 
     def _is_exempt(self, path):
-         for url in self.exempt_urls:
-             if path.startswith(url):
-                 return True
-         return False
+        if path in self.exact_exempt_urls:
+            return True
+        return any(path.startswith(url) for url in self.prefix_exempt_urls)
 
-    def _log_access(self, request, user, action, resource, outcome, details):
+    def _log_access(
+        self,
+        request,
+        user,
+        action,
+        resource,
+        segment,
+        outcome,
+        details,
+        risk=None,
+        device=None,
+        response_time_ms=None,
+    ):
+        risk = risk or {}
         AuditLog.objects.create(
             actor=user,
             ip_address=get_client_ip(request),
             action=action,
             resource=resource,
+            segment=segment,
             outcome=outcome,
-            details=details
+            risk_score=risk.get('risk_score'),
+            risk_level=risk.get('risk_level', ''),
+            user_risk=risk.get('u_score'),
+            device_risk=risk.get('d_score'),
+            context_risk=risk.get('c_score'),
+            behavior_risk=risk.get('b_score'),
+            device_info=f"{device.device_name} ({device.status})" if device else '',
+            response_time_ms=response_time_ms,
+            details=details,
         )

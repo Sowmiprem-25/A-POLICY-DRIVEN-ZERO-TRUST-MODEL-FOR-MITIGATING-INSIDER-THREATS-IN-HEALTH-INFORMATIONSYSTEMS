@@ -1,0 +1,278 @@
+{% extends 'base.html' %}
+
+{% block title %}Security Center & Simulation - SecureHealth{% endblock %}
+
+{% block content %}
+<a href="{% url 'dashboard' %}" class="back-link">&larr; Back to Dashboard</a>
+
+<div class="card" style="margin-bottom: 1.5rem;">
+    <div class="card-header">
+        <div class="header-title-group">
+            <span class="header-icon-box">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                    <path d="M12 2L4 5.5V11c0 5.2 3.4 9.9 8 11 4.6-1.1 8-5.8 8-11V5.5L12 2z" fill="#0EA5A4" fill-opacity="0.2" stroke="#0EA5A4" stroke-width="1.8"/>
+                    <path d="M8 12h2l2-4 2 8 2-4h2" stroke="#38BDF8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+            </span>
+            <div>
+                <div>Adaptive Risk &amp; Zero-Trust Operations Center</div>
+                <div class="header-subtitle">Equation (1): <code>R = w1·U + w2·D + w3·C + w4·B</code> &bull; Low (0-30) | Medium (31-60) | High (61-100)</div>
+            </div>
+        </div>
+
+        <form method="post" style="margin: 0;">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="run_simulation">
+            <button type="submit" class="btn">▶ Run Insider Threat Simulation</button>
+        </form>
+    </div>
+
+    <div class="kpi-grid" style="grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));">
+        <div class="kpi-card">
+            <div>
+                <div class="kpi-label">Low Risk (0-30)</div>
+                <div class="kpi-value" style="color: var(--success);">{{ risk_summary.low }}</div>
+            </div>
+            <span class="badge badge-success">ALLOW</span>
+        </div>
+        <div class="kpi-card">
+            <div>
+                <div class="kpi-label">Medium Risk (31-60)</div>
+                <div class="kpi-value" style="color: var(--warning);">{{ risk_summary.medium }}</div>
+            </div>
+            <span class="badge badge-warning">STEP-UP</span>
+        </div>
+        <div class="kpi-card">
+            <div>
+                <div class="kpi-label">High Risk (61-100)</div>
+                <div class="kpi-value" style="color: var(--danger);">{{ risk_summary.high }}</div>
+            </div>
+            <span class="badge badge-danger">BLOCK</span>
+        </div>
+        <div class="kpi-card">
+            <div>
+                <div class="kpi-label">UEBA Alerts</div>
+                <div class="kpi-value" style="color: var(--primary);">{{ risk_summary.alerts }}</div>
+            </div>
+            <span class="badge badge-info">MONITORED</span>
+        </div>
+    </div>
+
+    <!-- Configurable Risk Weights -->
+    <form method="post" style="background: var(--bg-subtle); border: 1px solid var(--border-color); border-radius: 12px; padding: 1rem;">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="update_weights">
+        <div style="font-weight: 700; margin-bottom: 0.75rem; color: var(--primary);">
+            Adaptive Risk Weights (must sum to 1.00)
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; align-items: end;">
+            <div>
+                <label style="font-size: 0.8rem; font-weight: 600;">w1 User (U)</label>
+                <input type="number" step="0.05" min="0" max="1" name="w_user" value="{{ config.w_user }}" class="form-control">
+            </div>
+            <div>
+                <label style="font-size: 0.8rem; font-weight: 600;">w2 Device (D)</label>
+                <input type="number" step="0.05" min="0" max="1" name="w_device" value="{{ config.w_device }}" class="form-control">
+            </div>
+            <div>
+                <label style="font-size: 0.8rem; font-weight: 600;">w3 Context (C)</label>
+                <input type="number" step="0.05" min="0" max="1" name="w_context" value="{{ config.w_context }}" class="form-control">
+            </div>
+            <div>
+                <label style="font-size: 0.8rem; font-weight: 600;">w4 Behavior (B)</label>
+                <input type="number" step="0.05" min="0" max="1" name="w_behavior" value="{{ config.w_behavior }}" class="form-control">
+            </div>
+            <button type="submit" class="btn btn-primary">Save Weights</button>
+        </div>
+    </form>
+</div>
+
+{% if simulation_output %}
+<div class="card" style="margin-bottom: 1.5rem; border-left: 5px solid var(--secondary);">
+    <div class="card-header">
+        <div class="header-title-group">
+            <span class="header-icon-box">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--secondary)" stroke-width="2">
+                    <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+                </svg>
+            </span>
+            <div>
+                <div>Simulation Validation Results (Sec. VI-E)</div>
+                <div class="header-subtitle">
+                    Passed {{ simulation_output.metrics.passed_count }}/{{ simulation_output.metrics.total_count }} scenarios &bull;
+                    Avg Latency: {{ simulation_output.metrics.avg_latency_ms }} ms
+                </div>
+            </div>
+        </div>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <span class="badge badge-success">Accuracy: {{ simulation_output.metrics.accuracy }}%</span>
+            <span class="badge badge-info">Precision: {{ simulation_output.metrics.precision }}%</span>
+            <span class="badge badge-info">Recall: {{ simulation_output.metrics.recall }}%</span>
+            <span class="badge badge-success">F1: {{ simulation_output.metrics.f1 }}%</span>
+        </div>
+    </div>
+
+    <div class="table-wrap">
+        <table class="data-table" style="font-size: 0.86rem;">
+            <thead>
+                <tr>
+                    <th>Scenario</th>
+                    <th>Segment</th>
+                    <th>U / D / C / B</th>
+                    <th>Risk Score (R)</th>
+                    <th>Decision</th>
+                    <th>Expected</th>
+                    <th>Latency</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for r in simulation_output.results %}
+                <tr>
+                    <td>
+                        <strong>{{ r.name }}</strong>
+                        <div style="font-size: 0.78rem; color: var(--text-muted);">{{ r.category }}</div>
+                    </td>
+                    <td><code>{{ r.segment }}</code></td>
+                    <td>{{ r.u_score }} / {{ r.d_score }} / {{ r.c_score }} / {{ r.b_score }}</td>
+                    <td><strong>{{ r.risk_score }}</strong> ({{ r.risk_level }})</td>
+                    <td>
+                        {% if r.actual == 'ALLOW' %}
+                        <span class="badge badge-success">ALLOW</span>
+                        {% elif r.actual == 'CHALLENGE' %}
+                        <span class="badge badge-warning">CHALLENGE</span>
+                        {% else %}
+                        <span class="badge badge-danger">{{ r.actual }}</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ r.expected }}</td>
+                    <td>{{ r.latency_ms }} ms</td>
+                    <td>
+                        {% if r.passed %}
+                        <span class="badge badge-success">PASS</span>
+                        {% else %}
+                        <span class="badge badge-danger">FAIL</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+
+<!-- Micro-Segmentation Panel -->
+<div class="card" style="margin-bottom: 1.5rem;">
+    <div class="card-header">
+        <div class="header-title-group">
+            <span class="header-icon-box">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2">
+                    <rect x="3" y="3" width="7" height="7" rx="1"/>
+                    <rect x="14" y="3" width="7" height="7" rx="1"/>
+                    <rect x="3" y="14" width="7" height="7" rx="1"/>
+                    <rect x="14" y="14" width="7" height="7" rx="1"/>
+                </svg>
+            </span>
+            <div>
+                <div>Healthcare Micro-Segmentation Zones</div>
+                <div class="header-subtitle">Isolates EHR, Lab, Imaging, Billing, and Audit assets to stop lateral movement</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="tile-grid" style="grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));">
+        {% for item in segment_stats %}
+        <div class="tile-card" style="align-items: flex-start; text-align: left; padding: 1.25rem;">
+            <div style="display: flex; justify-content: space-between; width: 100%; align-items: center; margin-bottom: 8px;">
+                <span class="badge badge-info">{{ item.segment.sensitivity }}</span>
+                <span class="badge {% if item.segment.is_isolated %}badge-success{% else %}badge-warning{% endif %}">
+                    {% if item.segment.is_isolated %}Isolated{% else %}Open{% endif %}
+                </span>
+            </div>
+            <h3 style="font-size: 1rem;">{{ item.segment.name }}</h3>
+            <p style="font-size: 0.8rem; margin-bottom: 8px;">
+                <code>{{ item.segment.url_prefix }}</code> &bull; Roles: <strong>{{ item.segment.allowed_roles }}</strong>
+            </p>
+            <div style="font-size: 0.78rem; color: var(--text-muted); margin-bottom: 10px;">
+                Allowed: {{ item.counts.allowed }} | Denied: {{ item.counts.denied }} | Challenged: {{ item.counts.challenged }} | Blocked: {{ item.counts.blocked }}
+            </div>
+            <form method="post" style="margin-top: auto; width: 100%;">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="toggle_segment">
+                <input type="hidden" name="segment_id" value="{{ item.segment.id }}">
+                <button type="submit" class="btn btn-sm btn-primary btn-block">
+                    {% if item.segment.is_isolated %}Disable Isolation{% else %}Enable Isolation{% endif %}
+                </button>
+            </form>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- Device Posture & Trust Registry -->
+<div class="card">
+    <div class="card-header">
+        <div class="header-title-group">
+            <span class="header-icon-box">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2">
+                    <rect x="2" y="4" width="20" height="13" rx="2"/>
+                    <path d="M8 21h8M12 17v4"/>
+                </svg>
+            </span>
+            <div>
+                <div>Device Posture &amp; Trust Registry (D)</div>
+                <div class="header-subtitle">Mark endpoints Trusted, Unverified (triggers Step-Up MFA), or Compromised (triggers Block)</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>User</th>
+                    <th>Device</th>
+                    <th>IP Address</th>
+                    <th>Posture</th>
+                    <th>Last Seen</th>
+                    <th>Change Posture</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for dev in devices %}
+                <tr>
+                    <td><strong>{{ dev.user.username }}</strong></td>
+                    <td>{{ dev.device_name }}</td>
+                    <td>{{ dev.ip_address|default:"-" }}</td>
+                    <td>
+                        {% if dev.status == 'TRUSTED' %}
+                        <span class="badge badge-success">TRUSTED</span>
+                        {% elif dev.status == 'UNVERIFIED' %}
+                        <span class="badge badge-warning">UNVERIFIED</span>
+                        {% else %}
+                        <span class="badge badge-danger">COMPROMISED</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ dev.last_seen|date:"Y-m-d H:i" }}</td>
+                    <td style="white-space: nowrap;">
+                        <form method="post" style="display: inline-flex; gap: 6px;">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="update_device">
+                            <input type="hidden" name="device_id" value="{{ dev.id }}">
+                            <button type="submit" name="status" value="TRUSTED" class="btn btn-sm">Trust</button>
+                            <button type="submit" name="status" value="UNVERIFIED" class="btn btn-sm btn-muted">Unverify</button>
+                            <button type="submit" name="status" value="COMPROMISED" class="btn btn-sm btn-danger">Compromise</button>
+                        </form>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="6" class="text-center" style="padding: 2rem; color: var(--text-muted);">No devices registered yet.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

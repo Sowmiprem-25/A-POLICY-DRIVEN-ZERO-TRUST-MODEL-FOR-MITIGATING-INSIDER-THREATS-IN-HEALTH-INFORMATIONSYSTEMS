@@ -3,10 +3,24 @@
 {% block title %}{{ title }} - SecureHealth{% endblock %}
 
 {% block content %}
-<div style="max-width: 600px; margin: 0 auto;">
+<div style="max-width: 620px; margin: 0 auto;">
+    <a href="{% url 'dashboard' %}" class="back-link">&larr; Back to Dashboard</a>
     <div class="card">
         <div class="card-header">
-            {{ title }}
+            <div class="header-title-group">
+                <span class="header-icon-box">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2">
+                        <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                        <circle cx="8.5" cy="7" r="4"/>
+                        <line x1="20" y1="8" x2="20" y2="14"/>
+                        <line x1="17" y1="11" x2="23" y2="11"/>
+                    </svg>
+                </span>
+                <div>
+                    <div>{{ title }}</div>
+                    <div class="header-subtitle">Clinical patient record management</div>
+                </div>
+            </div>
         </div>
 
         <form method="post">
@@ -14,7 +28,7 @@
 
             {% for field in form %}
             <div class="form-group">
-                <label style="font-weight: 500; display: block; margin-bottom: 5px;">{{ field.label }}</label>
+                <label>{{ field.label }}</label>
                 {{ field }}
                 {% if field.errors %}
                 <div style="color: var(--danger); font-size: 0.85rem; margin-top: 5px;">
@@ -24,9 +38,9 @@
             </div>
             {% endfor %}
 
-            <div style="margin-top: 2rem; display: flex; gap: 10px;">
+            <div style="margin-top: 1.75rem; display: flex; gap: 10px;">
                 <button type="submit" class="btn">{{ title }}</button>
-                <a href="{% url 'patient_list' %}" class="btn" style="background-color: #6c757d;">Cancel</a>
+                <a href="{% url 'patient_list' %}" class="btn btn-muted">Cancel</a>
             </div>
         </form>
     </div>

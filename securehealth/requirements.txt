@@ -1,0 +1,8 @@
+Django==5.2.19
+python-dotenv>=1.0.1
+pyotp>=2.9.0
+qrcode>=8.0
+PyMySQL>=1.1.1
+dj-database-url>=2.3.0
+psycopg2-binary>=2.9.10
+whitenoise>=6.8.2

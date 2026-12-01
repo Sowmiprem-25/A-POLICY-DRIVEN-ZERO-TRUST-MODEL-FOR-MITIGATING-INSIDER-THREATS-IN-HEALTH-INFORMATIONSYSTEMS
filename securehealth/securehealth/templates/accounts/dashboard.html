@@ -3,69 +3,150 @@
 {% block title %}Dashboard - SecureHealth{% endblock %}
 
 {% block content %}
-<div class="card" style="margin-bottom: 2rem;">
-    <div class="card-header">
-        Access Control Dashboard
-    </div>
-    <div style="display: flex; gap: 2rem; flex-wrap: wrap;">
+<div class="card" style="margin-bottom: 1.75rem;">
+    <div class="hero-banner">
+        <div>
+            <div style="font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--secondary); margin-bottom: 6px;">
+                Zero Trust Policy Enforcement Active
+            </div>
+            <h1 style="margin: 0; font-size: 1.7rem; font-weight: 800; color: var(--primary);">
+                Access Control Dashboard
+            </h1>
+            <p style="margin: 6px 0 0 0; color: var(--text-muted); font-size: 0.95rem;">
+                Welcome back, <strong>{{ user.username }}</strong>. Modules are dynamically enforced by ABAC policies.
+            </p>
+            <div class="hero-meta">
+                <span class="meta-chip">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                    Role: {{ role }}
+                </span>
+                <span class="meta-chip">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
+                    Dept: {{ department|default:"All Departments" }}
+                </span>
+                <span class="meta-chip" style="color: var(--success);">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                    MFA Verified
+                </span>
+            </div>
+        </div>
 
+        <svg width="110" height="110" viewBox="0 0 120 120" fill="none" aria-hidden="true">
+            <circle cx="60" cy="60" r="54" fill="url(#heroRing)" fill-opacity="0.14" stroke="url(#heroRing)" stroke-width="2"/>
+            <path d="M60 22L28 35V57C28 77.5 41.6 96.2 60 101C78.4 96.2 92 77.5 92 57V35L60 22Z" fill="url(#heroShield)"/>
+            <path d="M49 60L56.5 67.5L72 52" stroke="white" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+            <defs>
+                <linearGradient id="heroRing" x1="10" y1="10" x2="110" y2="110" gradientUnits="userSpaceOnUse">
+                    <stop stop-color="#38BDF8"/>
+                    <stop offset="1" stop-color="#10B981"/>
+                </linearGradient>
+                <linearGradient id="heroShield" x1="28" y1="22" x2="92" y2="101" gradientUnits="userSpaceOnUse">
+                    <stop stop-color="#0EA5E9"/>
+                    <stop offset="1" stop-color="#14B8A6"/>
+                </linearGradient>
+            </defs>
+        </svg>
+    </div>
+
+    <div class="tile-grid">
         <!-- Patients Tile -->
         {% if user.role == 'ADMIN' or user.role == 'DOCTOR' or user.role == 'NURSE' %}
-        <a href="{% url 'patient_list' %}" class="tile" style="text-decoration: none; color: inherit;">
-            <div class="card" style="width: 200px; text-align: center; border: 1px solid #eee;">
-                <div style="font-size: 3rem; margin-bottom: 1rem;">👥</div>
+        <a href="{% url 'patient_list' %}" class="tile-link">
+            <div class="tile-card">
+                <div class="tile-graphic">
+                    <svg width="36" height="36" viewBox="0 0 24 24" fill="none">
+                        <circle cx="9" cy="7" r="4" fill="#38BDF8" fill-opacity="0.22" stroke="#0284C7" stroke-width="1.8"/>
+                        <path d="M2 21v-2a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v2" stroke="#0284C7" stroke-width="1.8" stroke-linecap="round"/>
+                        <path d="M19 8v6M16 11h6" stroke="#10B981" stroke-width="2" stroke-linecap="round"/>
+                    </svg>
+                </div>
                 <h3>Patients</h3>
-                <p>View & Search Records</p>
+                <p>View &amp; Search Clinical Records</p>
             </div>
         </a>
         {% endif %}
 
-        <!-- Lab Tile -->
-        {% if user.role == 'ADMIN' or user.role == 'DOCTOR' or user.role == 'NURSE' %}
-        <a href="{% url 'lab_dashboard' %}" class="tile" style="text-decoration: none; color: inherit;">
-            <div class="card" style="width: 200px; text-align: center; border: 1px solid #eee;">
-                <div style="font-size: 3rem; margin-bottom: 1rem;">🔬</div>
+        <!-- Laboratory Tile -->
+        {% if user.role == 'ADMIN' or user.role == 'DOCTOR' or user.role == 'NURSE' or user.role == 'LAB_TECH' %}
+        <a href="{% url 'lab_dashboard' %}" class="tile-link">
+            <div class="tile-card">
+                <div class="tile-graphic">
+                    <svg width="36" height="36" viewBox="0 0 24 24" fill="none">
+                        <path d="M9 3h6M10 3v5.4L5.4 16.5A2 2 0 0 0 7.1 19.5h9.8a2 2 0 0 0 1.7-3L14 8.4V3" fill="#2DD4BF" fill-opacity="0.2" stroke="#0D9488" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="M7.5 15h9" stroke="#0284C7" stroke-width="1.8" stroke-linecap="round"/>
+                    </svg>
+                </div>
                 <h3>Laboratory</h3>
-                <p>Lab Results & Orders</p>
+                <p>Lab Results &amp; Diagnostic Orders</p>
             </div>
         </a>
         {% endif %}
 
-        <!-- Billing Tile (Restricted) -->
-        <a href="{% url 'invoice_list' %}" class="tile" style="text-decoration: none; color: inherit;">
-            <div class="card"
-                style="width: 200px; text-align: center; border: 1px solid #eee; {% if user.role != 'ADMIN' %}opacity: 0.6;{% endif %}">
-                <div style="font-size: 3rem; margin-bottom: 1rem;">💳</div>
+        <!-- Medical Imaging Tile -->
+        {% if user.role == 'ADMIN' or user.role == 'DOCTOR' or user.role == 'NURSE' or user.role == 'RADIOLOGIST' %}
+        <a href="{% url 'imaging_list' %}" class="tile-link">
+            <div class="tile-card">
+                <div class="tile-graphic">
+                    <svg width="36" height="36" viewBox="0 0 24 24" fill="none">
+                        <rect x="3" y="4" width="18" height="16" rx="2.5" fill="#818CF8" fill-opacity="0.2" stroke="#4F46E5" stroke-width="1.8"/>
+                        <circle cx="12" cy="12" r="4" stroke="#0EA5A4" stroke-width="1.8"/>
+                        <path d="M12 8v8M8 12h8" stroke="#38BDF8" stroke-width="1.5" stroke-linecap="round"/>
+                    </svg>
+                </div>
+                <h3>Medical Imaging</h3>
+                <p>Radiology &amp; Scan Studies</p>
+            </div>
+        </a>
+        {% endif %}
+
+        <!-- Billing Tile (Admin & Billing Officer) -->
+        {% if user.role == 'ADMIN' or user.role == 'BILLING' %}
+        <a href="{% url 'invoice_list' %}" class="tile-link">
+            <div class="tile-card">
+                <div class="tile-graphic">
+                    <svg width="36" height="36" viewBox="0 0 24 24" fill="none">
+                        <rect x="2" y="5" width="20" height="14" rx="3" fill="#6366F1" fill-opacity="0.18" stroke="#4F46E5" stroke-width="1.8"/>
+                        <path d="M2 10h20" stroke="#4F46E5" stroke-width="1.8"/>
+                        <path d="M6 15h5" stroke="#10B981" stroke-width="2" stroke-linecap="round"/>
+                    </svg>
+                </div>
                 <h3>Billing</h3>
-                {% if user.role != 'ADMIN' %}
-                <p style="color: var(--danger); font-size: 0.8rem;">(Restricted)</p>
-                {% else %}
-                <p>Manage Invoices</p>
-                {% endif %}
-            </div>
-        </a>
-
-        <!-- Audit Logs (Admin Only) -->
-        {% if user.role == 'ADMIN' %}
-        <a href="{% url 'audit_dashboard' %}" class="tile" style="text-decoration: none; color: inherit;">
-            <div class="card" style="width: 200px; text-align: center; border: 1px solid #eee;">
-                <div style="font-size: 3rem; margin-bottom: 1rem;">📋</div>
-                <h3>Audit Logs</h3>
-                <p>System Activity</p>
+                <p>Manage Invoices &amp; Payments</p>
             </div>
         </a>
         {% endif %}
 
-    </div>
-</div>
+        <!-- Audit Logs Tile (Admin Only) -->
+        {% if user.role == 'ADMIN' %}
+        <a href="{% url 'audit_dashboard' %}" class="tile-link">
+            <div class="tile-card">
+                <div class="tile-graphic">
+                    <svg width="36" height="36" viewBox="0 0 24 24" fill="none">
+                        <path d="M12 2L4 5.5V11c0 5.2 3.4 9.9 8 11 4.6-1.1 8-5.8 8-11V5.5L12 2z" fill="#F59E0B" fill-opacity="0.18" stroke="#D97706" stroke-width="1.8"/>
+                        <path d="M9 12l2 2 4-4" stroke="#10B981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                </div>
+                <h3>Audit Logs</h3>
+                <p>UEBA Alerts &amp; System Activity</p>
+            </div>
+        </a>
+        {% endif %}
 
-<div class="card">
-    <div class="card-header">
-        Session Information
+        <!-- Adaptive Risk & Simulation Center (Admin Only) -->
+        {% if user.role == 'ADMIN' %}
+        <a href="{% url 'security_center' %}" class="tile-link">
+            <div class="tile-card">
+                <div class="tile-graphic">
+                    <svg width="36" height="36" viewBox="0 0 24 24" fill="none">
+                        <circle cx="12" cy="12" r="9" fill="#0EA5A4" fill-opacity="0.16" stroke="#0EA5A4" stroke-width="1.8"/>
+                        <path d="M7 12h2.5l1.8-4 2.4 8 1.8-4H17" stroke="#0284C7" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                </div>
+                <h3>Risk &amp; Security Center</h3>
+                <p>Risk Scoring, Segments &amp; Simulation</p>
+            </div>
+        </a>
+        {% endif %}
     </div>
-    <p><strong>Authenticated User:</strong> {{ user.username }}</p>
-    <p><strong>Role:</strong> {{ role }}</p>
-    <p><strong>Department:</strong> {{ department|default:"N/A" }}</p>
-    <p><strong>MFA Status:</strong> <span style="color: var(--success); font-weight: bold;">VERIFIED</span></p>
 </div>
 {% endblock %}

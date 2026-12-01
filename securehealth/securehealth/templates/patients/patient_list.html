@@ -3,75 +3,85 @@
 {% block title %}Patients - SecureHealth{% endblock %}
 
 {% block content %}
+<a href="{% url 'dashboard' %}" class="back-link">&larr; Back to Dashboard</a>
+
 <div class="card">
-    <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
-        <span>Patient Records</span>
-        <div>
+    <div class="card-header">
+        <div class="header-title-group">
+            <span class="header-icon-box">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                    <circle cx="9" cy="7" r="4" fill="#38BDF8" fill-opacity="0.22" stroke="#0284C7" stroke-width="1.8"/>
+                    <path d="M2 21v-2a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v2" stroke="#0284C7" stroke-width="1.8" stroke-linecap="round"/>
+                    <path d="M19 8v6M16 11h6" stroke="#10B981" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+            </span>
+            <div>
+                <div>Patient Records</div>
+                <div class="header-subtitle">Protected clinical directory &bull; {{ patients|length }} record{{ patients|length|pluralize }}</div>
+            </div>
+        </div>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
             {% if user.role == 'ADMIN' %}
-            <a href="{% url 'patient_create' %}" class="btn" style="padding: 8px 16px;">+ Add New</a>
+            <a href="{% url 'patient_create' %}" class="btn">+ Add Patient</a>
             {% endif %}
-            <button class="btn" onclick="window.print()">Print List</button>
+            {% if user.role == 'ADMIN' or user.role == 'DOCTOR' %}
+            <a href="{% url 'patient_export' %}" class="btn btn-muted">Export CSV</a>
+            {% endif %}
+            <button class="btn btn-primary" onclick="window.print()">Print List</button>
         </div>
     </div>
 
-    <div style="margin-bottom: 1.5rem; background: var(--light); padding: 1rem; border-radius: 8px;">
-        <form method="get" action="" style="display: flex; gap: 10px;">
+    <div class="search-panel">
+        <form method="get" action="" class="search-form">
             <input type="text" name="q" class="form-control"
                 placeholder="Search by name, phone, department, or diagnosis..." value="{{ query }}">
             <button type="submit" class="btn">Search</button>
             {% if query %}
-            <a href="{% url 'patient_list' %}" class="btn" style="background-color: #6c757d;">Clear</a>
+            <a href="{% url 'patient_list' %}" class="btn btn-muted">Clear</a>
             {% endif %}
         </form>
     </div>
 
-    <div style="overflow-x: auto;">
-        <table style="width: 100%; border-collapse: collapse; margin-top: 1rem;">
+    <div class="table-wrap">
+        <table class="data-table">
             <thead>
-                <tr style="background-color: var(--light); text-align: left;">
-                    <th style="padding: 12px; border-bottom: 2px solid #ddd;">Name</th>
-                    <th style="padding: 12px; border-bottom: 2px solid #ddd;">Age</th>
-                    <th style="padding: 12px; border-bottom: 2px solid #ddd;">Gender</th>
-                    <th style="padding: 12px; border-bottom: 2px solid #ddd;">Department</th>
-                    <th style="padding: 12px; border-bottom: 2px solid #ddd;">Diagnosis</th>
-                    <th style="padding: 12px; border-bottom: 2px solid #ddd;">Actions</th>
+                <tr>
+                    <th>Name</th>
+                    <th>Age</th>
+                    <th>Gender</th>
+                    <th>Department</th>
+                    <th>Diagnosis</th>
+                    <th>Actions</th>
                 </tr>
             </thead>
             <tbody>
                 {% for patient in patients %}
-                <tr style="border-bottom: 1px solid #eee;">
-                    <td style="padding: 12px;">{{ patient.name }}</td>
-                    <td style="padding: 12px;">{{ patient.age }}</td>
-                    <td style="padding: 12px;">{{ patient.gender }}</td>
-                    <td style="padding: 12px;">
-                        <span
-                            style="background-color: #E3F2FD; color: #1565C0; padding: 4px 8px; border-radius: 4px; font-size: 0.85rem;">
-                            {{ patient.department }}
-                        </span>
+                <tr>
+                    <td>
+                        <strong>{{ patient.name }}</strong>
+                        {% if patient.phone_number %}
+                        <div style="font-size: 0.8rem; color: var(--text-muted);">{{ patient.phone_number }}</div>
+                        {% endif %}
                     </td>
-                    <td style="padding: 12px;">{{ patient.diagnosis }}</td>
-                    <td style="padding: 12px; white-space: nowrap;">
+                    <td>{{ patient.age }}</td>
+                    <td>{{ patient.gender }}</td>
+                    <td><span class="badge badge-info">{{ patient.department }}</span></td>
+                    <td>{{ patient.diagnosis }}</td>
+                    <td style="white-space: nowrap;">
+                        <a href="{% url 'patient_detail' patient.id %}" class="btn btn-sm btn-primary">View</a>
                         {% if user.role == 'ADMIN' %}
-                        <a href="{% url 'patient_update' patient.id %}" class="btn"
-                            style="padding: 6px 12px; font-size: 0.85rem; background-color: var(--secondary);">Edit</a>
-                        <a href="{% url 'patient_delete' patient.id %}" class="btn"
-                            style="padding: 6px 12px; font-size: 0.85rem; background-color: var(--danger);">Del</a>
-                        {% else %}
-                        <button class="btn" style="padding: 6px 12px; font-size: 0.85rem;">View</button>
+                        <a href="{% url 'patient_update' patient.id %}" class="btn btn-sm">Edit</a>
+                        <a href="{% url 'patient_delete' patient.id %}" class="btn btn-sm btn-danger">Delete</a>
                         {% endif %}
                     </td>
                 </tr>
                 {% empty %}
                 <tr>
-                    <td colspan="6" style="text-align: center; padding: 2rem;">No patients found.</td>
+                    <td colspan="6" class="text-center" style="padding: 2.5rem; color: var(--text-muted);">No patients found.</td>
                 </tr>
                 {% endfor %}
             </tbody>
         </table>
     </div>
-</div>
-
-<div style="margin-top: 1rem;">
-    <a href="{% url 'dashboard' %}" style="color: var(--primary); text-decoration: none;">&larr; Back to Dashboard</a>
 </div>
 {% endblock %}

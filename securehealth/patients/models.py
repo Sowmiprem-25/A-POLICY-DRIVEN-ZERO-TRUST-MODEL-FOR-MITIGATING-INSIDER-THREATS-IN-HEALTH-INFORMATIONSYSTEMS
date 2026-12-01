@@ -6,8 +6,13 @@ class Patient(models.Model):
         ('CARDIOLOGY', 'Cardiology'),
         ('NEUROLOGY', 'Neurology'),
         ('PEDIATRICS', 'Pediatrics'),
-        ('GENERAL', 'General'),
         ('ORTHOPEDICS', 'Orthopedics'),
+        ('DERMATOLOGY', 'Dermatology'),
+        ('ONCOLOGY', 'Oncology'),
+        ('RADIOLOGY', 'Radiology'),
+        ('PSYCHIATRY', 'Psychiatry'),
+        ('PULMONOLOGY', 'Pulmonology'),
+        ('GENERAL', 'General Medicine'),
     )
 
     GENDER_CHOICES = (

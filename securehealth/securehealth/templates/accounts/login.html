@@ -3,13 +3,23 @@
 {% block title %}Login - SecureHealth{% endblock %}
 
 {% block content %}
-<div style="max-width: 400px; margin: 4rem auto;">
+<div style="max-width: 440px; margin: 3rem auto;">
     <div class="card">
-        <div class="card-header text-center">
-            Login
+        <div class="text-center" style="margin-bottom: 1.5rem;">
+            <div style="display: inline-flex; align-items: center; justify-content: center; width: 64px; height: 64px; border-radius: 18px; background: var(--bg-subtle); border: 1px solid var(--border-color); margin-bottom: 0.9rem;">
+                <svg width="36" height="36" viewBox="0 0 24 24" fill="none">
+                    <path d="M12 2L4 5.5V11c0 5.2 3.4 9.9 8 11 4.6-1.1 8-5.8 8-11V5.5L12 2z" fill="#2DD4BF" fill-opacity="0.2" stroke="#2DD4BF" stroke-width="1.8"/>
+                    <rect x="9" y="10" width="6" height="5" rx="1.2" stroke="#7DD3FC" stroke-width="1.8"/>
+                    <path d="M10.5 10V8.5a1.5 1.5 0 0 1 3 0V10" stroke="#7DD3FC" stroke-width="1.8"/>
+                </svg>
+            </div>
+            <h2 style="margin: 0; font-size: 1.45rem; color: var(--primary);">Sign In to SecureHealth</h2>
+            <p style="margin: 6px 0 0 0; font-size: 0.88rem; color: var(--text-muted);">
+                Zero Trust Healthcare Portal &bull; Step 1 of 2
+            </p>
         </div>
 
-        <form method="post">
+        <form method="post" autocomplete="off">
             {% csrf_token %}
 
             {% if form.non_field_errors %}
@@ -40,13 +50,25 @@
                 {% endif %}
             </div>
 
-            <button type="submit" class="btn btn-block">Next &rarr;</button>
+            <div class="form-group">
+                <label for="{{ form.department.id_for_label }}">Department</label>
+                {{ form.department }}
+                <div style="font-size: 0.78rem; color: var(--text-muted); margin-top: 4px;">
+                    Required for Doctor &amp; Nurse access control (leave blank for Admin).
+                </div>
+                {% if form.department.errors %}
+                <div style="color: var(--danger); font-size: 0.85rem; margin-top: 5px;">
+                    {{ form.department.errors.0 }}
+                </div>
+                {% endif %}
+            </div>
+
+            <button type="submit" class="btn btn-block">Continue to MFA Verification &rarr;</button>
         </form>
     </div>
 
-    <div class="text-center mt-3" style="color: #666; font-size: 0.9rem;">
-        <p>🔒 Access is restricted to authorized personnel only.</p>
-        <p>All attempts are monitored and logged.</p>
+    <div class="text-center mt-3" style="color: var(--text-muted); font-size: 0.84rem;">
+        <p style="margin: 4px 0;">Protected by ABAC Policies, TOTP MFA &amp; UEBA Behavioral Monitoring</p>
     </div>
 </div>
 {% endblock %}

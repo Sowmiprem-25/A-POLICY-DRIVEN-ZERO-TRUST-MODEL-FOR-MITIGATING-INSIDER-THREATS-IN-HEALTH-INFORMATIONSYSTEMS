@@ -3,24 +3,29 @@
 {% block title %}Delete Invoice - SecureHealth{% endblock %}
 
 {% block content %}
-<div style="max-width: 500px; margin: 0 auto; text-align: center;">
-    <div class="card">
-        <div class="card-header" style="color: var(--danger);">
-            Confirm Deletion
+<div style="max-width: 500px; margin: 2rem auto; text-align: center;">
+    <div style="text-align: left;"><a href="{% url 'dashboard' %}" class="back-link">&larr; Back to Dashboard</a></div>
+    <div class="card" style="border-top: 4px solid var(--danger);">
+        <div style="display: inline-flex; align-items: center; justify-content: center; width: 58px; height: 58px; border-radius: 16px; background: rgba(239, 68, 68, 0.12); margin-bottom: 1rem;">
+            <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#EF4444" stroke-width="2">
+                <polyline points="3 6 5 6 21 6"/>
+                <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+                <path d="M10 11v6M14 11v6"/>
+            </svg>
         </div>
+        <h2 style="margin: 0 0 0.75rem 0; color: var(--danger);">Confirm Deletion</h2>
 
-        <p style="margin-bottom: 2rem;">
-            Are you sure you want to delete Invoice <strong>#00{{ invoice.id }}</strong> for <strong>{{
-                invoice.patient.name }}</strong>?
+        <p style="margin-bottom: 1.75rem;">
+            Are you sure you want to delete Invoice <strong>#00{{ invoice.id }}</strong> for <strong>{{ invoice.patient.name }}</strong>?
             <br>
-            <span style="color: #666; font-size: 0.9rem;">This action cannot be undone.</span>
+            <span style="color: var(--text-muted); font-size: 0.9rem;">This action cannot be undone.</span>
         </p>
 
         <form method="post">
             {% csrf_token %}
             <div style="display: flex; gap: 10px; justify-content: center;">
-                <button type="submit" class="btn" style="background-color: var(--danger);">Yes, Delete</button>
-                <a href="{% url 'invoice_list' %}" class="btn" style="background-color: #6c757d;">Cancel</a>
+                <button type="submit" class="btn btn-danger">Yes, Delete</button>
+                <a href="{% url 'invoice_list' %}" class="btn btn-muted">Cancel</a>
             </div>
         </form>
     </div>
