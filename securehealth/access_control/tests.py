@@ -164,3 +164,26 @@ class ZeroTrustFrameworkTests(TestCase):
         self.assertEqual(admin_client.get(reverse('lab_create')).status_code, 403)
         self.assertEqual(admin_client.get(reverse('imaging_create')).status_code, 403)
         self.assertEqual(admin_client.get(reverse('invoice_create')).status_code, 403)
+
+    def test_idle_timeout_logs_out_and_generates_alert(self):
+        import time
+
+        TrustedDevice.objects.create(
+            user=self.doctor, device_fingerprint=self.fp, device_name='Test Browser', status='TRUSTED'
+        )
+        c = Client(HTTP_USER_AGENT=self.ua)
+        c.force_login(self.doctor)
+        s = c.session
+        s['is_mfa_verified'] = True
+        s['last_activity_at'] = time.time() - 305  # 5 minutes + 5 seconds idle
+        s.save()
+
+        resp = c.get(reverse('dashboard'))
+        self.assertEqual(resp.status_code, 302)
+        self.assertEqual(resp.url, reverse('login'))
+        self.assertNotIn('_auth_user_id', c.session)
+        self.assertTrue(
+            AuditLog.objects.filter(
+                actor=self.doctor, action='IDLE_TIMEOUT', outcome='FLAGGED'
+            ).exists()
+        )

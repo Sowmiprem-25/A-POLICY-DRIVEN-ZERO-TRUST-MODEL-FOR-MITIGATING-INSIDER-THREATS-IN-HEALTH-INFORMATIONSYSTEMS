@@ -175,6 +175,7 @@ def otp_verify_view(request):
                 get_or_register_device(user, request, auto_trust=True)
                 request.session['is_mfa_verified'] = True
                 request.session['session_ip'] = get_client_ip(request)
+                request.session['last_activity_at'] = time.time()
                 request.session.pop('pre_mfa_user_id', None)
                 return redirect('dashboard')
             else:
@@ -272,5 +273,23 @@ def set_theme_view(request):
 
 
 def logout_view(request):
+    reason = request.GET.get('reason', '')
+    if reason == 'idle' and request.user.is_authenticated:
+        AuditLog.objects.create(
+            actor=request.user,
+            ip_address=get_client_ip(request),
+            action="IDLE_TIMEOUT",
+            resource="Session",
+            segment="IDENTITY",
+            outcome="FLAGGED",
+            risk_score=40.0,
+            risk_level="MEDIUM",
+            details="User automatically logged out after 5 minutes of inactivity.",
+        )
     logout(request)
+    if reason == 'idle':
+        messages.warning(
+            request,
+            "Security Alert: You were automatically logged out after 5 minutes of inactivity.",
+        )
     return redirect('login')

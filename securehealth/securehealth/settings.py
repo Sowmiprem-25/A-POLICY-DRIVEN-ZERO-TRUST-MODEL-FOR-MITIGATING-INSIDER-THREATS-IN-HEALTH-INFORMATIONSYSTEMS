@@ -71,8 +71,8 @@ MIDDLEWARE = [
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
-    'access_control.middleware.ABACMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
+    'access_control.middleware.ABACMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
 
@@ -183,6 +183,10 @@ USE_TZ = True
 
 STATIC_URL = 'static/'
 STATIC_ROOT = BASE_DIR / 'staticfiles'
+try:
+    STATIC_ROOT.mkdir(exist_ok=True)
+except OSError:
+    pass
 WHITENOISE_USE_FINDERS = True
 
 AUTH_USER_MODEL = 'accounts.User'

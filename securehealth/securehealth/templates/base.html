@@ -648,6 +648,12 @@
             border: 1px solid rgba(16, 185, 129, 0.35);
         }
 
+        .alert-warning {
+            background-color: rgba(245, 158, 11, 0.16);
+            color: var(--warning);
+            border: 1px solid rgba(245, 158, 11, 0.45);
+        }
+
         .back-link {
             display: inline-flex;
             align-items: center;
@@ -770,6 +776,9 @@
 
     <main>
         <div class="container">
+            <div id="idleWarningBanner" class="alert alert-warning" style="display: none;">
+                <strong>Inactivity Alert:</strong> No activity detected. You will be automatically logged out in <span id="idleCountdown">30</span>s.
+            </div>
             {% if messages %}
                 {% for message in messages %}
                     <div class="alert alert-{{ message.tags }}">
@@ -841,5 +850,55 @@
             syncThemeButtons(current);
         });
     </script>
+
+    {% if user.is_authenticated and request.session.is_mfa_verified %}
+    <script>
+        (function () {
+            const IDLE_LIMIT_MS = 5 * 60 * 1000; // 5 minutes
+            const WARN_AT_MS = 4.5 * 60 * 1000;  // Warn 30s before logout
+            let warnTimer = null;
+            let logoutTimer = null;
+            let countdownInterval = null;
+
+            function hideWarning() {
+                const banner = document.getElementById('idleWarningBanner');
+                if (banner) banner.style.display = 'none';
+                if (countdownInterval) {
+                    clearInterval(countdownInterval);
+                    countdownInterval = null;
+                }
+            }
+
+            function showWarning() {
+                const banner = document.getElementById('idleWarningBanner');
+                const span = document.getElementById('idleCountdown');
+                if (!banner || !span) return;
+                let remaining = 30;
+                span.textContent = remaining;
+                banner.style.display = 'block';
+                if (countdownInterval) clearInterval(countdownInterval);
+                countdownInterval = setInterval(function () {
+                    remaining = Math.max(0, remaining - 1);
+                    span.textContent = remaining;
+                }, 1000);
+            }
+
+            function resetIdleTimers() {
+                clearTimeout(warnTimer);
+                clearTimeout(logoutTimer);
+                hideWarning();
+                warnTimer = setTimeout(showWarning, WARN_AT_MS);
+                logoutTimer = setTimeout(function () {
+                    window.location.href = "{% url 'logout' %}?reason=idle";
+                }, IDLE_LIMIT_MS);
+            }
+
+            ['mousemove', 'mousedown', 'keydown', 'scroll', 'touchstart', 'click'].forEach(function (evt) {
+                document.addEventListener(evt, resetIdleTimers, { passive: true });
+            });
+            resetIdleTimers();
+        })();
+    </script>
+    {% endif %}
 </body>
 </html>

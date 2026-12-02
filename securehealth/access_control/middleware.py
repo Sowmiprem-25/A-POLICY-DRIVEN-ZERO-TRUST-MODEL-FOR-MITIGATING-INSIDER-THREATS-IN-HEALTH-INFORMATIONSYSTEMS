@@ -1,4 +1,6 @@
 import time
+from django.contrib import messages
+from django.contrib.auth import logout
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from audit.models import AuditLog
@@ -54,9 +56,32 @@ class ABACMiddleware:
             )
             return redirect('otp_verify')
 
+        # 2b. Idle Session Timeout Check (5 minutes = 300 seconds)
+        last_activity = request.session.get('last_activity_at')
+        now_ts = time.time()
+        if last_activity is not None and (now_ts - float(last_activity)) > 300:
+            self._log_access(
+                request,
+                user,
+                "IDLE_TIMEOUT",
+                "Session",
+                "IDENTITY",
+                "FLAGGED",
+                "Session auto-terminated after 5 minutes of inactivity.",
+                risk={'risk_score': 40.0, 'risk_level': 'MEDIUM'},
+            )
+            logout(request)
+            messages.warning(
+                request,
+                "Security Alert: Your session was logged out after 5 minutes of inactivity.",
+            )
+            return redirect('login')
+
         # Skip heavy telemetry logging for background theme preference sync
         if request.path == '/theme/':
             return self.get_response(request)
+
+        request.session['last_activity_at'] = now_ts
 
         start = time.perf_counter()
         device = get_or_register_device(user, request, auto_trust=False)
