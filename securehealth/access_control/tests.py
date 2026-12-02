@@ -6,8 +6,8 @@ from audit.models import AuditLog
 from patients.models import Patient
 from access_control.models import TrustedDevice
 from access_control.policies import PolicyEngine
-from access_control.risk_engine import RiskScoringEngine
-from access_control.simulator import run_zero_trust_simulations
+from access_control.risk_engine import RiskScoringEngine, classify_network_location
+from access_control.simulator import evaluate_synthetic_dataset, run_zero_trust_simulations
 
 
 class ZeroTrustFrameworkTests(TestCase):
@@ -187,3 +187,24 @@ class ZeroTrustFrameworkTests(TestCase):
                 actor=self.doctor, action='IDLE_TIMEOUT', outcome='FLAGGED'
             ).exists()
         )
+
+    def test_network_location_and_200_row_dataset_evaluation(self):
+        self.assertEqual(classify_network_location('127.0.0.1'), 'Hospital LAN')
+        self.assertEqual(classify_network_location('192.168.1.25'), 'Hospital LAN')
+        self.assertEqual(classify_network_location('203.0.113.10'), 'External / Outside')
+
+        ext_risk = RiskScoringEngine.evaluate(
+            self.doctor, 'VIEW', 'PATIENT', 'EHR_SEGMENT',
+            overrides={'hour': 11, 'device_status': 'TRUSTED', 'location': 'External / Outside'},
+        )
+        self.assertEqual(ext_risk['location'], 'External / Outside')
+        self.assertGreater(ext_risk['c_score'], 20.0)
+
+        ev = evaluate_synthetic_dataset()
+        self.assertEqual(ev['total_records'], 200)
+        self.assertEqual(ev['normal_records'], 120)
+        self.assertEqual(ev['suspicious_records'], 80)
+        self.assertGreaterEqual(ev['accuracy'], 94.0)
+        self.assertGreaterEqual(ev['precision'], 92.0)
+        self.assertGreaterEqual(ev['recall'], 93.0)
+        self.assertGreaterEqual(ev['f1'], 93.0)

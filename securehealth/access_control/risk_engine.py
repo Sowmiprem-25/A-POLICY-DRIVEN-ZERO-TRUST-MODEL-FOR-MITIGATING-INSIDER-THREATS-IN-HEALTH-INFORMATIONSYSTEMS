@@ -1,4 +1,5 @@
 import hashlib
+import ipaddress
 from datetime import timedelta
 from django.utils import timezone
 from audit.models import AuditLog
@@ -74,6 +75,26 @@ def ensure_default_policies():
                 obj.allowed_roles = ','.join(obj.role_list() + [extra_role])
                 obj.save(update_fields=['allowed_roles'])
     return config
+
+
+HOSPITAL_LAN_NETS = (
+    ipaddress.ip_network('10.0.0.0/8'),
+    ipaddress.ip_network('172.16.0.0/12'),
+    ipaddress.ip_network('192.168.0.0/16'),
+)
+
+
+def classify_network_location(ip_str):
+    """Classify an IP address as Hospital LAN (loopback/RFC1918) or External / Outside."""
+    if not ip_str:
+        return 'Hospital LAN'
+    try:
+        ip_obj = ipaddress.ip_address(ip_str.strip())
+        if ip_obj.is_loopback or any(ip_obj in net for net in HOSPITAL_LAN_NETS):
+            return 'Hospital LAN'
+        return 'External / Outside'
+    except ValueError:
+        return 'External / Outside'
 
 
 def extract_device_info(request):
@@ -228,9 +249,13 @@ class RiskScoringEngine:
             c_score += 35.0
 
         ip_changed = overrides.get('ip_changed', False)
+        req_ip = get_client_ip(request) if request else None
+        location = overrides.get('location') or classify_network_location(req_ip)
+        if location == 'External / Outside':
+            c_score += 25.0
+
         if request and not ip_changed:
             session_ip = request.session.get('session_ip')
-            req_ip = get_client_ip(request)
             if session_ip and req_ip and session_ip != req_ip:
                 ip_changed = True
         if ip_changed:
@@ -302,6 +327,8 @@ class RiskScoringEngine:
         reasons = []
         if d_score >= 50:
             reasons.append(f"Device posture={device_status}")
+        if location == 'External / Outside':
+            reasons.append("External / Outside network location")
         if c_score >= 50:
             reasons.append("High-sensitivity or off-hours/IP-drift context")
         if b_score >= 25:
@@ -313,6 +340,7 @@ class RiskScoringEngine:
             'risk_score': risk_score,
             'risk_level': risk_level,
             'decision': decision,
+            'location': location,
             'u_score': round(u_score, 1),
             'd_score': round(d_score, 1),
             'c_score': round(c_score, 1),

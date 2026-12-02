@@ -1,11 +1,17 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db.models import Count, Q
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from audit.models import AuditLog
 from .models import MicroSegmentPolicy, RiskConfiguration, TrustedDevice
 from .risk_engine import ensure_default_policies
-from .simulator import run_zero_trust_simulations
+from .simulator import (
+    DATASET_PATH,
+    evaluate_synthetic_dataset,
+    generate_synthetic_dataset_csv,
+    run_zero_trust_simulations,
+)
 
 
 @login_required
@@ -62,6 +68,8 @@ def security_center(request):
         if action == 'run_simulation':
             simulation_output = run_zero_trust_simulations()
 
+    dataset_eval = evaluate_synthetic_dataset()
+
     segments = MicroSegmentPolicy.objects.all().order_by('segment_code')
     segment_stats = []
     for seg in segments:
@@ -87,4 +95,19 @@ def security_center(request):
         'devices': devices,
         'risk_summary': risk_summary,
         'simulation_output': simulation_output,
+        'dataset_eval': dataset_eval,
     })
+
+
+@login_required
+def download_dataset_csv(request):
+    """Download the 200-row labelled synthetic healthcare access-log CSV."""
+    if not request.session.get('is_mfa_verified', False):
+        return redirect('otp_verify')
+    if request.user.role != 'ADMIN':
+        return render(request, '403.html', {'reason': 'Only Admin can download dataset'}, status=403)
+    if not DATASET_PATH.exists():
+        generate_synthetic_dataset_csv(DATASET_PATH)
+    response = HttpResponse(DATASET_PATH.read_text(encoding='utf-8'), content_type='text/csv')
+    response['Content-Disposition'] = 'attachment; filename="synthetic_healthcare_access_logs.csv"'
+    return response

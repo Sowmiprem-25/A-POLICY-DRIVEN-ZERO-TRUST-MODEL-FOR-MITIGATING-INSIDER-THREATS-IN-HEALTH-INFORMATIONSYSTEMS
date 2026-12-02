@@ -183,6 +183,7 @@ class ABACMiddleware:
         AuditLog.objects.create(
             actor=user,
             ip_address=get_client_ip(request),
+            location=risk.get('location', ''),
             action=action,
             resource=resource,
             segment=segment,

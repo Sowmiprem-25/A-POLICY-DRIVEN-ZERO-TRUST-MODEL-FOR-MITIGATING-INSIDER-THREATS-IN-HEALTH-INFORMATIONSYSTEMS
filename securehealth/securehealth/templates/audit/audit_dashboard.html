@@ -55,7 +55,9 @@
                     <td style="white-space: nowrap;">{{ log.timestamp|date:"Y-m-d H:i:s" }}</td>
                     <td>
                         <strong>{{ log.actor.username|default:"System" }}</strong>
-                        <div style="font-size: 0.75rem; color: var(--text-muted);">{{ log.ip_address|default:"-" }}</div>
+                        <div style="font-size: 0.75rem; color: var(--text-muted);">
+                            {{ log.ip_address|default:"-" }}{% if log.location %} &bull; {{ log.location }}{% endif %}
+                        </div>
                     </td>
                     <td>
                         {% if log.segment %}

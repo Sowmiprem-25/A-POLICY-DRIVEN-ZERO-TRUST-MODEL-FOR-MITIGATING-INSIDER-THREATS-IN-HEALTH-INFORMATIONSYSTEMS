@@ -21,6 +21,7 @@ class AuditLog(models.Model):
     timestamp = models.DateTimeField(auto_now_add=True)
     actor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True)
     ip_address = models.GenericIPAddressField(null=True, blank=True)
+    location = models.CharField(max_length=40, blank=True, default='')
     action = models.CharField(max_length=255)
     resource = models.CharField(max_length=255)
     segment = models.CharField(max_length=50, blank=True, default='')
